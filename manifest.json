@@ -1,0 +1,23 @@
+{
+  "name": "Lacak Kerja — Absensi GPS & Live Tracking",
+  "short_name": "Lacak Kerja",
+  "description": "Absensi geolocation, selfie ber-watermark, live tracking tim lapangan, cuti/lembur, dan rekap payroll.",
+  "id": "./",
+  "start_url": "./index.html#/dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#EDEFEF",
+  "theme_color": "#6B7785",
+  "lang": "id",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "./img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Absen Sekarang", "url": "./index.html#/absen", "icons": [{ "src": "./img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Pengajuan", "url": "./index.html#/pengajuan", "icons": [{ "src": "./img/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

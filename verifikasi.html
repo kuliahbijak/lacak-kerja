@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Verifikasi Dokumen — Lacak Kerja</title>
+  <meta name="theme-color" content="#6B7785">
+  <link rel="icon" type="image/png" href="./img/icon-192.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="./css/style.css?v=1.0.0">
+  <style>.wrapv{max-width:720px;margin:0 auto;padding:28px 16px}.besar{font-size:34px;font-weight:800;letter-spacing:-.8px;margin:10px 0 4px}</style>
+</head>
+<body>
+  <div class="wrapv">
+    <div class="row mb12"><div class="brand-logo"><svg class="ic s22" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></div><div><b style="font-size:19px">Lacak Kerja</b><div class="small muted">Verifikasi keaslian dokumen</div></div></div>
+    <form class="card row wrap" id="fCek"><input class="inp grow" id="kode" placeholder="Kode verifikasi (20 karakter)" autocomplete="off" style="text-transform:uppercase;min-width:220px" required><button class="btn primary" type="submit">Cek Dokumen</button></form>
+    <div id="hasil" class="mt20"></div>
+  </div>
+  <script src="./js/config.js?v=1.0.0"></script>
+  <script>
+  'use strict';
+  const GAS = (window.APP_CONFIG || {}).GAS_URL || '';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const el = (id) => document.getElementById(id);
+  async function cek(kode) {
+    kode = String(kode || '').trim().toUpperCase();
+    if (!kode) return;
+    el('kode').value = kode;
+    el('hasil').innerHTML = '<div class="card"><div class="sk h120"></div></div>';
+    try {
+      const r = await fetch(GAS, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'dok.cek', data: { kode } }) }).then((x) => x.json());
+      if (!r.success) throw new Error(r.message);
+      const d = r.data, sah = d.status === 'SAH';
+      el('hasil').innerHTML = `<div class="card" style="border-top:6px solid ${sah ? '#8DBBA3' : '#E8574A'}">
+        <span class="badge ${sah ? 'solid-green' : 'red'}">${sah ? '✓ DOKUMEN SAH' : '✕ ' + esc(d.status)}</span>
+        <div class="besar">${esc(d.jenis)}</div><div class="muted">Diterbitkan oleh <b>${esc(d.organisasi)}</b></div>
+        <dl class="kv mt20"><dt>Nomor</dt><dd>${esc(d.nomor)}</dd><dt>Tanggal terbit</dt><dd>${esc(String(d.terbit).slice(0, 16))} WIB</dd><dt>Pemilik</dt><dd>${esc(d.pemilik)}</dd>
+        ${d.penandatangan.map((s, i) => '<dt>Penanda tangan ' + (i + 1) + '</dt><dd>' + esc(s.nama) + ' — ' + esc(s.jabatan) + '<div class="xs muted">' + esc(s.metode === 'GOOGLE+PIN' ? 'Disetujui dengan login Google + PIN' : s.metode === 'BYPASS' ? 'Diterbitkan Admin/HRD atas nama pejabat (bypass tercatat)' : s.metode || '') + ' · ' + esc(String(s.waktu).slice(0, 16)) + '</div></dd>').join('')}
+        ${d.catatan ? '<dt>Catatan</dt><dd class="t-coral">' + esc(d.catatan) + '</dd>' : ''}</dl>
+        <div class="box mt20"><b>Cek keaslian berkas PDF</b><p class="small muted" style="margin:4px 0 10px">Unggah PDF yang Anda terima. Sistem menghitung sidik jari (SHA-256) di perangkat Anda — berkas tidak dikirim ke mana pun.</p><input type="file" accept="application/pdf" id="pdf" class="inp"><div id="hashHasil" class="mt8"></div></div></div>
+        <p class="xs muted" style="text-align:center">Tanda tangan elektronik tidak tersertifikasi (QR + login + PIN) — keaslian dapat dicek melalui halaman ini.</p>`;
+      el('pdf').onchange = async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join('');
+        el('hashHasil').innerHTML = h === d.hashPdf ? '<div class="info">✓ Berkas identik dengan dokumen asli yang diterbitkan.</div>' : '<div class="info err">✕ Berkas BERBEDA dari dokumen asli (mungkin diubah setelah diunduh).</div>';
+      };
+    } catch (e) { el('hasil').innerHTML = '<div class="card"><div class="info err">' + esc(e.message || 'Gagal memeriksa dokumen.') + '</div></div>'; }
+  }
+  el('fCek').onsubmit = (e) => { e.preventDefault(); location.hash = el('kode').value.trim().toUpperCase(); cek(el('kode').value); };
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(GAS)) el('hasil').innerHTML = '<div class="info warn">Konfigurasi server belum diisi.</div>';
+  else if (location.hash.length > 1) cek(decodeURIComponent(location.hash.slice(1)));
+  </script>
+</body>
+</html>
